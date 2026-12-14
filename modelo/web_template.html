@@ -7,9 +7,9 @@
 <title>Simulador de ahorro y amortización · placas solares U-38 / U-40</title>
 <style>
 :root{--page:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--axis:#c3c2b7;--line:#d9d8d2;
-  --s1:#2a78d6;--s1a:rgba(42,120,214,.16);--base:#b8b6ad;--band1:#f3f2ee;--band2:#e9e8e2;--band3:#dcdad2;--good:#006300;--bad:#b42323}
+  --s1:#2a78d6;--s1a:rgba(42,120,214,.16);--s2:#eb6834;--base:#b8b6ad;--band1:#f3f2ee;--band2:#e9e8e2;--band3:#dcdad2;--good:#006300;--bad:#b42323}
 @media (prefers-color-scheme: dark){:root{--page:#0d0d0d;--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--axis:#383835;--line:#383835;
-  --s1:#3987e5;--s1a:rgba(57,135,229,.22);--base:#5f5e58;--band1:#1f1f1d;--band2:#262624;--band3:#30302d;--good:#0ca30c;--bad:#e66767}}
+  --s1:#3987e5;--s1a:rgba(57,135,229,.22);--s2:#f07a4a;--base:#5f5e58;--band1:#1f1f1d;--band2:#262624;--band3:#30302d;--good:#0ca30c;--bad:#e66767}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif}
 header{max-width:1220px;margin:0 auto;padding:28px 20px 8px}
@@ -114,12 +114,24 @@ th{color:var(--ink2);font-weight:600}td.n{text-align:right;font-variant-numeric:
   </div>
 
   <div class="card">
+    <h2>Batería <small>opcional</small></h2>
+    <div class="row">
+      <label>Capacidad útil (kWh)<input type="number" id="bat" step="0.5" min="0" max="100" placeholder="0 = sin batería"></label>
+      <label>Potencia máxima (kW)<input type="number" id="batkw" step="0.1" min="0.1" max="30"></label>
+      <label>Rendimiento ida y vuelta (%)<input type="number" id="bateff" step="1" min="50" max="100"></label>
+      <label>Coste de la batería (€)<input type="number" id="batcoste" step="100" min="0" max="100000" placeholder="0"></label>
+    </div>
+    <p class="hint">La batería se carga solo con los excedentes de las placas y se descarga cuando la casa necesita energía y las placas no llegan (tarde y noche). Pon la capacidad <b>útil</b> de la ficha técnica (p. ej. 5 kWh) y su potencia de carga/descarga. El coste de la batería se suma al coste de la instalación.</p>
+    <p class="hint" id="bathint"></p>
+  </div>
+
+  <div class="card">
     <h2>Coste y ayudas</h2>
     <div class="row">
       <label>Coste total de la instalación (€)<input type="number" id="coste" step="100" min="0" max="200000" placeholder="presupuesto con IVA"></label>
       <label>Total de ayudas (€)<input type="number" id="ayudas" step="100" min="0" max="200000" placeholder="0"></label>
     </div>
-    <p class="hint"><b>Coste:</b> el presupuesto completo de la instalación con IVA (placas, inversor, estructura, montaje, legalización).</p>
+    <p class="hint"><b>Coste:</b> el presupuesto de la instalación con IVA (placas, inversor, estructura, montaje, legalización), sin la batería si la has puesto aparte.</p>
     <p class="hint"><b>Ayudas:</b> suma todo lo que te devuelven o te ahorras por instalar las placas: subvenciones (comunidad autónoma, fondos europeos), la bonificación del IBI de todos los años que dure, la deducción del IRPF, la bonificación del ICIO de la licencia de obra y cualquier otra ayuda municipal.</p>
     <p class="hint" id="costehint"></p>
     <div class="row" style="margin-top:10px">
@@ -170,7 +182,7 @@ th{color:var(--ink2);font-weight:600}td.n{text-align:right;font-variant-numeric:
         <label style="flex-direction:row;align-items:center;gap:6px">Día <select id="tipo"><option value="0">Laborable</option><option value="1">Fin de semana</option></select></label>
       </div>
       <div id="c3"></div>
-      <div class="legend"><span><span class="sw" style="background:var(--base)"></span>Consumo</span><span><span class="sw" style="background:var(--s1)"></span>Producción solar</span><span><span class="sw" style="background:var(--s1a);border:1px solid var(--s1)"></span>Excedente a la red</span></div>
+      <div class="legend"><span><span class="sw" style="background:var(--base)"></span>Consumo</span><span><span class="sw" style="background:var(--s1)"></span>Producción solar</span><span><span class="sw" style="background:var(--s1a);border:1px solid var(--s1)"></span>Excedente a la red</span><span id="lgbat"><span class="sw" style="background:var(--s2)"></span>Consumo desde la batería</span></div>
     </div>
   </div>
 
@@ -190,7 +202,7 @@ th{color:var(--ink2);font-weight:600}td.n{text-align:right;font-variant-numeric:
     <ul class="notes">
       <li>La producción de cada placa sale del estudio de sombras: kWh de cada mes y su reparto hora a hora, con la sombra de la chimenea, la buhardilla y los vecinos. Las placas se añaden de mejor a peor; de la 17 en adelante son la ampliación.</li>
       <li>El consumo de cada mes se reparte por igual entre las horas de su tramo en ese mes (laborables y fines de semana según el calendario). Así se compara mes a mes con lo que producen las placas: en verano hay más sol y más ahorro, en invierno menos. Si consumes más de día (teletrabajo, aerotermia, coche cargando al mediodía) ahorrarás más; si consumes casi todo de noche, menos.</li>
-      <li>Cada hora, la energía solar cubre primero tu consumo, al precio de ese tramo. Lo que sobra se compensa al precio de excedentes, como máximo hasta el coste de la energía de ese mes (compensación simplificada). El término de potencia no cambia.</li>
+      <li>Cada hora, la energía solar cubre primero tu consumo, al precio de ese tramo. Si hay batería, lo que sobra la carga (perdiendo el rendimiento indicado) y se descarga en cuanto falta energía, con el límite de potencia; no se carga de la red. Se simula un día laborable y uno de fin de semana por mes, repitiendo el día hasta que la batería se estabiliza. Lo que sigue sobrando se compensa al precio de excedentes, como máximo hasta el coste de la energía de ese mes (compensación simplificada). El término de potencia no cambia.</li>
       <li>Factura = (potencia + energía) × impuesto eléctrico + contador, y sobre todo el IVA. No se incluye el bono social ni los mínimos del impuesto eléctrico. Los festivos nacionales se cuentan como laborables.</li>
       <li>Amortización: el ahorro de cada año crece con la subida de la luz y baja con la pérdida de rendimiento de las placas; se resta el mantenimiento. Es una estimación orientativa, no una oferta.</li>
     </ul>
@@ -202,7 +214,7 @@ th{color:var(--ink2);font-weight:600}td.n{text-align:right;font-variant-numeric:
 <script>
 'use strict';
 const DATA = __DATA__;
-const YEAR = 2026, WP = 0.44, KEY = 'solar-sim-v3', OLD_KEY = 'solar-sim-v2';
+const YEAR = 2026, WP = 0.44, KEY = 'solar-sim-v4', PREV_KEY = 'solar-sim-v3', OLD_KEY = 'solar-sim-v2';
 const MES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 const MES_L = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 // example consumption: a 30-day bill of 90/85/160 kWh, shaped by season (heating in winter, A/C in summer)
@@ -210,8 +222,8 @@ const SEASON = [1.25, 1.15, 1.0, 0.9, 0.85, 0.95, 1.15, 1.1, 0.9, 0.9, 1.05, 1.2
 const DEFAULTS = {house:'DER', n:null, p1kw:4.6, p1pr:0.0950, p2kw:4.6, p2pr:0.0400,
   e: SEASON.map((f, m) => { const d = new Date(2026, m + 1, 0).getDate(); return [90, 85, 160].map(v => Math.round(v * f * d / 30)); }),
   ppunta:0.21, pllano:0.15, pvalle:0.10, pcomp:0.06,
-  coste:null, ayudas:0, subida:2, degr:0.5, vida:25, mant:0, ie:5.11, iva:21, contador:0.81};
-const NUM = ['p1kw','p1pr','p2kw','p2pr','ppunta','pllano','pvalle','pcomp','coste','ayudas','subida','degr','vida','mant','ie','iva','contador'];
+  coste:null, ayudas:0, bat:0, batkw:3, bateff:90, batcoste:0, subida:2, degr:0.5, vida:25, mant:0, ie:5.11, iva:21, contador:0.81};
+const NUM = ['p1kw','p1pr','p2kw','p2pr','ppunta','pllano','pvalle','pcomp','coste','ayudas','bat','batkw','bateff','batcoste','subida','degr','vida','mant','ie','iva','contador'];
 const $ = id => document.getElementById(id);
 const nf = (d=0) => new Intl.NumberFormat('es-ES',{minimumFractionDigits:d, maximumFractionDigits:d, useGrouping:'always'});
 const eur = (v,d=0) => nf(d).format(v) + ' €';
@@ -233,7 +245,7 @@ let S = load();
 
 function fresh() { return Object.assign({}, DEFAULTS, {e: DEFAULTS.e.map(r => r.slice())}); }
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') return Object.assign(fresh(), pick(s)); } catch (e) {}
+  for (const k of [KEY, PREV_KEY]) try { const s = JSON.parse(localStorage.getItem(k)); if (s && typeof s === 'object') return Object.assign(fresh(), pick(s)); } catch (e) {}
   try { // previous version: one bill (kWh over N days) -> same daily rate every month
     const o = JSON.parse(localStorage.getItem(OLD_KEY));
     if (o && typeof o === 'object') {
@@ -262,45 +274,80 @@ function readNum(id) {
   return ok ? v : null;
 }
 
-function simulate(s) {
+// One representative day, repeated until the battery state of charge settles.
+// Returns per-hour kWh: direct self-consumption, battery charge (from surplus) and discharge, grid import and export.
+function runDay(use, prod, cap, kw, eff) {
+  const out = Array.from({length:24}, () => ({self:0, chg:0, dis:0, imp:0, exp:0, soc:0}));
+  let soc = 0;
+  for (let pass = 0; pass < (cap > 0 ? 4 : 1); pass++) {
+    for (let h = 0; h < 24; h++) {
+      const u = use[h], p = prod[h], self = Math.min(u, p), o = out[h];
+      let sur = p - self, need = u - self, chg = 0, dis = 0;
+      if (cap > 0) {
+        chg = Math.min(sur, kw, (cap - soc) / eff); soc += chg * eff; sur -= chg;
+        dis = Math.min(need, kw, soc); soc -= dis; need -= dis;
+      }
+      Object.assign(o, {self, chg, dis, imp:need, exp:sur, soc});
+    }
+  }
+  return out;
+}
+
+function simulate(s, noBattery) {
   const panels = DATA[s.house].panels.slice(0, s.n);
   const P = CAL.map((c, m) => Array.from({length:24}, (_, h) => panels.reduce((a, p) => a + p.kwh_m[m] * p.hourly[m][h], 0) / c.days));
   // kWh per hour inside each tariff period, per month
   const rate = CAL.map((c, m) => ({punta: s.e[m][0] / (c.wd * 8), llano: s.e[m][1] / (c.wd * 8), valle: s.e[m][2] / (c.wd * 8 + c.we * 24)}));
   const price = {punta: s.ppunta, llano: s.pllano, valle: s.pvalle};
+  const cap = noBattery ? 0 : s.bat, kw = s.batkw, eff = s.bateff / 100;
   const ie = s.ie / 100, iva = s.iva / 100;
-  const months = [], tot = {prod:0, cons:0, self:{punta:0, llano:0, valle:0}, exc:0, comp:0, before:0, after:0, wasted:0};
+  const days = [], months = [], tot = {prod:0, cons:0, self:{punta:0, llano:0, valle:0}, dis:0, exc:0, comp:0, before:0, after:0, wasted:0};
   CAL.forEach((c, m) => {
-    let e0 = 0, e1 = 0, exc = 0, prod = 0, cons = 0, selfm = 0;
+    let e0 = 0, e1 = 0, exc = 0, prod = 0, cons = 0, selfm = 0, dism = 0;
+    const dm = [];
     for (const [cnt, weekend] of [[c.wd, false], [c.we, true]]) {
-      for (let h = 0; h < 24; h++) {
-        const per = period(h, weekend), use = rate[m][per], p = P[m][h], self = Math.min(use, p);
-        e0 += cnt * use * price[per]; e1 += cnt * (use - self) * price[per];
-        exc += cnt * (p - self); prod += cnt * p; cons += cnt * use; tot.self[per] += cnt * self; selfm += cnt * self;
-      }
+      const use = Array.from({length:24}, (_, h) => rate[m][period(h, weekend)]);
+      const day = runDay(use, P[m], cap, kw, eff); dm.push({use, day});
+      day.forEach((o, h) => {
+        const per = period(h, weekend), own = o.self + o.dis;
+        e0 += cnt * use[h] * price[per]; e1 += cnt * o.imp * price[per];
+        exc += cnt * o.exp; prod += cnt * P[m][h]; cons += cnt * use[h];
+        tot.self[per] += cnt * own; selfm += cnt * own; dism += cnt * o.dis;
+      });
     }
+    days.push(dm);
     const comp = Math.min(exc * s.pcomp, e1);
     const power = (s.p1kw * s.p1pr + s.p2kw * s.p2pr) * c.days;
     const bill = e => ((power + e) * (1 + ie) + s.contador) * (1 + iva);
     const before = bill(e0), after = bill(e1 - comp);
-    months.push({before, after, prod, cons, exc, self: selfm, comp});
-    tot.prod += prod; tot.cons += cons; tot.exc += exc; tot.comp += comp; tot.wasted += exc * s.pcomp - comp;
+    months.push({before, after, prod, cons, exc, self: selfm, dis: dism, comp});
+    tot.prod += prod; tot.cons += cons; tot.exc += exc; tot.dis += dism; tot.comp += comp; tot.wasted += exc * s.pcomp - comp;
     tot.before += before; tot.after += after;
   });
   tot.selfAll = tot.self.punta + tot.self.llano + tot.self.valle;
   const saving = tot.before - tot.after;
-  // payback
-  if (s.coste === null) return {P, rate, months, tot, saving, net:null, years:null, pay:null, kwp: panels.length * WP};
-  const net = Math.max(0, s.coste - (s.ayudas || 0));
-  const years = [{y:0, s:0, cum:-net}]; let cum = -net, pay = null;
+  const R = {P, rate, days, months, tot, saving, net:null, years:null, pay:null, kwp: panels.length * WP};
+  if (noBattery) return R;
+  // battery on its own: extra saving vs. the same installation without battery
+  if (cap > 0) {
+    const R0 = simulate(s, true);
+    R.batExtra = saving - R0.saving; R.saving0 = R0.saving;
+    R.batPay = payback(s.batcoste || 0, R.batExtra, s, 0).pay;
+  }
+  if (s.coste === null) return R;
+  const net = Math.max(0, s.coste + (cap > 0 ? s.batcoste || 0 : 0) - (s.ayudas || 0));
+  return Object.assign(R, {net}, payback(net, saving, s, s.mant));
+}
+
+function payback(net, saving, s, mant) {
+  const years = [{y:0, s:0, cum:-net}]; let cum = -net, pay = net === 0 ? 0 : null;
   for (let y = 1; y <= s.vida; y++) {
-    const sv = saving * Math.pow(1 + s.subida / 100, y - 1) * Math.pow(1 - s.degr / 100, y - 1) - s.mant;
+    const sv = saving * Math.pow(1 + s.subida / 100, y - 1) * Math.pow(1 - s.degr / 100, y - 1) - mant;
     const prev = cum; cum += sv;
     if (pay === null && prev < 0 && cum >= 0) pay = y - 1 + (-prev) / sv;
-    if (pay === null && net === 0) pay = 0;
     years.push({y, s:sv, cum});
   }
-  return {P, rate, months, tot, saving, net, years, pay, kwp: panels.length * WP};
+  return {years, pay};
 }
 
 // ---------- charts ----------
@@ -375,7 +422,7 @@ function chartMonthly(R) {
 function chartDay(R) {
   const m = +$('mes').value, weekend = $('tipo').value === '1';
   const W = 460, H = 230, l = 40, r = 6, t = 22, b = 22;
-  const cons = Array.from({length:24}, (_, h) => R.rate[m][period(h, weekend)]), prod = R.P[m];
+  const D = R.days[m][weekend ? 1 : 0], cons = D.use, day = D.day, prod = R.P[m];
   let hi = Math.max(...cons, ...prod); const st = niceStep(hi, 4); hi = Math.ceil(hi / st) * st || 1;
   const slot = (W - l - r) / 24, X = h => l + slot * h, Y = v => t + (H - t - b) * (1 - v / hi);
   const band = {valle:'var(--band1)', llano:'var(--band2)', punta:'var(--band3)'};
@@ -385,19 +432,24 @@ function chartDay(R) {
     if (X(e) - X(h) > 30) g += T((X(h) + X(e)) / 2, t - 4, PER_TXT[p].toLowerCase(), {size:10, fill:'var(--ink2)'});
     h = e; }
   for (let v = 0; v <= hi + 1e-9; v += st) g += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--grid)"/>` + T(l - 6, Y(v) + 4, nf(st < 0.1 ? 2 : 1).format(v), {anchor:'end'});
-  cons.forEach((c, h) => g += `<rect x="${X(h) + slot * 0.18}" y="${Y(c)}" width="${slot * 0.64}" height="${Y(0) - Y(c)}" rx="1.5" style="fill:var(--base)"/>`);
-  // surplus area above consumption
-  let ex = '';
-  prod.forEach((p, h) => { if (p > cons[h]) ex += `<rect x="${X(h) + slot * 0.18}" y="${Y(p)}" width="${slot * 0.64}" height="${Y(cons[h]) - Y(p)}" style="fill:var(--s1a)"/>`; });
-  g += ex;
+  cons.forEach((c, h) => {
+    g += `<rect x="${X(h) + slot * 0.18}" y="${Y(c)}" width="${slot * 0.64}" height="${Y(0) - Y(c)}" rx="1.5" style="fill:var(--base)"/>`;
+    // part of the consumption covered by the battery, stacked on top of the rest
+    const d = day[h].dis;
+    if (d > 1e-6) g += `<rect x="${X(h) + slot * 0.18}" y="${Y(c)}" width="${slot * 0.64}" height="${Y(c - d) - Y(c)}" rx="1.5" style="fill:var(--s2)"/>`;
+    // surplus sent to the grid, above what the house and the battery take
+    const top = prod[h], ex = day[h].exp;
+    if (ex > 1e-6) g += `<rect x="${X(h) + slot * 0.18}" y="${Y(top)}" width="${slot * 0.64}" height="${Y(top - ex) - Y(top)}" style="fill:var(--s1a)"/>`;
+  });
   const pts = prod.map((p, h) => `${(X(h) + slot / 2).toFixed(1)},${Y(p).toFixed(1)}`).join(' ');
   g += `<polyline points="${pts}" fill="none" style="stroke:var(--s1)" stroke-width="2" stroke-linejoin="round"/>`;
   for (let h = 0; h <= 24; h += 6) g += T(X(h), H - 6, h + 'h', {anchor: h === 0 ? 'start' : h === 24 ? 'end' : 'middle'});
   g += `<line x1="${l}" x2="${W - r}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--axis)"/>`;
   for (let h = 0; h < 24; h++) g += `<rect class="hit" data-i="${h}" x="${X(h)}" y="${t}" width="${slot}" height="${H - t - b}"/>`;
   $('c3').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Consumo y producción en un día tipo">${g}</svg>`;
-  bindTips($('c3'), h => { const c = cons[h], p = prod[h], s = Math.min(c, p);
-    return `<b>${h}:00–${h + 1}:00 · ${PER_TXT[period(h, weekend)]}</b><br>Consumo: <b>${nf(2).format(c)} kWh</b><br>Producción: <b>${nf(2).format(p)} kWh</b><br>Autoconsumo: <b>${nf(2).format(s)} kWh</b><br>Excedente: <b>${nf(2).format(p - s)} kWh</b>`; });
+  bindTips($('c3'), h => { const o = day[h], k = v => `<b>${nf(2).format(v)} kWh</b>`;
+    const bat = S.bat > 0 ? `<br>Carga batería: ${k(o.chg)}<br>Desde la batería: ${k(o.dis)}<br>Batería al final de la hora: ${k(o.soc)}` : '';
+    return `<b>${h}:00–${h + 1}:00 · ${PER_TXT[period(h, weekend)]}</b><br>Consumo: ${k(cons[h])}<br>Producción: ${k(prod[h])}<br>Directo de las placas: ${k(o.self)}${bat}<br>Comprado a la red: ${k(o.imp)}<br>Excedente a la red: ${k(o.exp)}`; });
 }
 
 function monthTable(R) {
@@ -414,19 +466,20 @@ function monthTable(R) {
   const foot = `<tfoot><tr><td>Año</td><td class="n">${kwh(t.cons)}</td><td class="n">${kwh(t.prod)}</td><td class="n">${kwh(t.selfAll)}</td><td class="n">${kwh(t.exc)}</td><td class="n">${eur(t.before, 2)}</td><td class="n">${eur(t.after, 2)}</td><td class="n">${eur(R.saving, 2)}</td></tr></tfoot>`;
   $('mtab').innerHTML = head + '<tbody>' + rows + '</tbody>' + foot;
   bindTips($('mtab'), i => { const m = R.months[i];
-    return `<b>${cap(MES_L[i])}</b><br>Las placas cubren el <b>${pct(100 * m.self / Math.max(m.cons, 1e-9))}</b> de tu consumo<br>Ahorro: <b>${pct(100 * sv[i] / Math.max(m.before, 1e-9))}</b> de la factura<br>Excedente compensado: <b>${eur(m.comp * (1 + S.ie / 100) * (1 + S.iva / 100), 2)}</b>`; });
+    return `<b>${cap(MES_L[i])}</b><br>Las placas${S.bat > 0 ? ' y la batería' : ''} cubren el <b>${pct(100 * m.self / Math.max(m.cons, 1e-9))}</b> de tu consumo<br>${S.bat > 0 ? `Desde la batería: <b>${kwh(m.dis)}</b><br>` : ''}Ahorro: <b>${pct(100 * sv[i] / Math.max(m.before, 1e-9))}</b> de la factura<br>Excedente compensado: <b>${eur(m.comp * (1 + S.ie / 100) * (1 + S.iva / 100), 2)}</b>`; });
 }
 
 function table(R) {
   const t = R.tot, rows = [
     ['Producción de las placas', kwh(t.prod), ''],
-    ['Consumida en casa (autoconsumo)', kwh(t.selfAll), pct(100 * t.selfAll / Math.max(t.prod, 1e-9)) + ' de lo producido'],
-    ['· en punta', kwh(t.self.punta), ''], ['· en llano', kwh(t.self.llano), ''], ['· en valle (fines de semana)', kwh(t.self.valle), ''],
+    [S.bat > 0 ? 'Consumida en casa (directo + batería)' : 'Consumida en casa (autoconsumo)', kwh(t.selfAll), pct(100 * t.selfAll / Math.max(t.prod, 1e-9)) + ' de lo producido'],
+    ['· en punta', kwh(t.self.punta), ''], ['· en llano', kwh(t.self.llano), ''], ['· en valle', kwh(t.self.valle), ''],
+    ...(S.bat > 0 ? [['· de ello, desde la batería', kwh(t.dis), 'energía solar guardada y usada por la tarde y la noche']] : []),
     ['Excedentes a la red', kwh(t.exc), 'compensados: ' + eur(t.comp)],
     ['Consumo anual de la casa', kwh(t.cons), ''],
     ['Cubierto con las placas (autosuficiencia)', pct(100 * t.selfAll / Math.max(t.cons, 1e-9)), ''],
   ];
-  if (t.wasted > 1) rows.push(['Excedentes que no se pueden compensar', eur(t.wasted), 'superan el coste de la energía del mes; una batería o más consumo de día los aprovecharía']);
+  if (t.wasted > 1) rows.push(['Excedentes que no se pueden compensar', eur(t.wasted), S.bat > 0 ? 'superan el coste de la energía del mes; una batería mayor o más consumo de día los aprovecharía' : 'superan el coste de la energía del mes; una batería o más consumo de día los aprovecharía']);
   $('bal').innerHTML = '<tbody>' + rows.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td style="color:var(--muted);font-size:12px">${r[2]}</td></tr>`).join('') + '</tbody>';
 }
 
@@ -450,9 +503,13 @@ function render() {
   const kwhYear = DATA[s.house].panels.slice(0, s.n).reduce((a, p) => a + p.kwh_m.reduce((x, y) => x + y, 0), 0);
   $('nlbl').textContent = `${s.n} placas · ${nf(2).format(R.kwp)} kWp`;
   $('nhint').textContent = `${DATA[s.house].name} (${DATA[s.house].sub}) · ${kwh(kwhYear)} al año. 16 = configuración mínima; ${maxN(s.house)} = recomendada en el estudio.`;
-  $('costehint').textContent = R.net === null ? '' : `Inversión neta: ${eur(R.net)} (coste − ayudas).`;
+  $('costehint').textContent = R.net === null ? '' : `Inversión neta: ${eur(R.net)} (coste${s.bat > 0 && s.batcoste ? ' + batería' : ''} − ayudas).`;
+  $('lgbat').style.display = s.bat > 0 ? '' : 'none';
+  $('bathint').innerHTML = !(s.bat > 0) ? '' :
+    `Con ${nf(1).format(s.bat)} kWh ahorras <b>${eur(R.batExtra)} más al año</b> que sin batería (${eur(R.saving0)} → ${eur(R.saving)}). ` +
+    (s.batcoste > 0 ? (R.batPay === null ? `Con su coste, la batería sola no se paga en ${s.vida} años.` : `La batería sola se paga en <b>${nf(1).format(R.batPay)} años</b>.`) : 'Pon su coste para ver en cuántos años se paga ella sola.');
   $('k1').textContent = eur(R.saving); $('k1').style.color = R.saving >= 0 ? 'var(--good)' : 'var(--bad)';
-  $('k1s').textContent = `${pct(100 * R.saving / Math.max(R.tot.before, 1e-9))} menos en la factura · ${eur(R.saving / 12)} al mes`;
+  $('k1s').textContent = `${pct(100 * R.saving / Math.max(R.tot.before, 1e-9))} menos en la factura · ${eur(R.saving / 12)} al mes${s.bat > 0 ? ` · ${eur(R.batExtra)} gracias a la batería` : ''}`;
   $('k2').textContent = eur(R.tot.after);
   $('k2s').textContent = `antes ${eur(R.tot.before)} al año`;
   if (R.net === null) {
@@ -462,7 +519,7 @@ function render() {
   } else {
     const last = R.years[R.years.length - 1];
     $('k3').textContent = R.pay === null ? `> ${s.vida} años` : R.pay === 0 ? 'Inmediata' : `${nf(1).format(R.pay)} años`; $('k3').style.color = '';
-    $('k3s').textContent = `inversión neta ${eur(R.net)} (${eur(s.coste)} − ${eur(s.ayudas || 0)} de ayudas)`;
+    $('k3s').textContent = `inversión neta ${eur(R.net)} (${eur(s.coste)}${s.bat > 0 && s.batcoste ? ' + ' + eur(s.batcoste) + ' de batería' : ''} − ${eur(s.ayudas || 0)} de ayudas)`;
     $('k4k').textContent = `Beneficio neto a ${s.vida} años`;
     $('k4').textContent = eur(last.cum); $('k4').style.color = last.cum >= 0 ? 'var(--good)' : 'var(--bad)';
     $('k4s').textContent = R.net > 0 ? `${nf(1).format(last.cum / R.net + 1)} € por cada € invertido` : 'sin inversión neta';
@@ -481,7 +538,7 @@ $('mes').value = 5;
 document.querySelectorAll('[data-house]').forEach(b => b.addEventListener('click', () => { S.house = b.dataset.house; S.n = maxN(S.house); syncForm(); render(); }));
 $('n').addEventListener('input', () => { S.n = +$('n').value; render(); });
 for (const k of NUM) $(k).addEventListener('input', () => {
-  if ((k === 'coste' || k === 'ayudas') && $(k).value.trim() === '') { $(k).classList.remove('bad'); S[k] = k === 'coste' ? null : 0; render(); return; }
+  if (['coste', 'ayudas', 'bat', 'batcoste'].includes(k) && $(k).value.trim() === '') { $(k).classList.remove('bad'); S[k] = k === 'coste' ? null : 0; render(); return; }
   const v = readNum(k); if (v === null) return;
   S[k] = v; render();
 });
