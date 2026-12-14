@@ -133,7 +133,8 @@ def occluded(P, d):
 
 BEAM_SHARE = [0.60, 0.62, 0.65, 0.65, 0.68, 0.75, 0.78, 0.76, 0.70, 0.64, 0.60, 0.58]
 STEP = 5
-res = {i: dict(beam=np.zeros(12), lost=np.zeros(12), shade={}) for i in range(len(slots))}
+res = {i: dict(beam=np.zeros(12), lost=np.zeros(12), bh=np.zeros((12, 24)), shade={}) for i in range(len(slots))}
+DIFF = np.zeros((12, 24))                 # diffuse proxy (sin elevation) per local clock hour
 for m in range(1, 13):
     d = dt.date(2026, m, 21)
     off = 2 if 4 <= m <= 10 else 1
@@ -144,6 +145,7 @@ for m in range(1, 13):
         am = 1 / (math.sin(math.radians(el)) + 0.50572 * (el + 6.07995) ** -1.6364)
         dni = 1361 * 0.7 ** (am ** 0.678)
         sv = sun_local(el, az)
+        DIFF[m - 1, mins // 60] += math.sin(math.radians(el))
         occ = occluded(ALLP, sv)
         k = 0
         for i, s in enumerate(slots):
@@ -153,6 +155,7 @@ for m in range(1, 13):
             frac = o.mean()
             res[i]['beam'][m - 1] += dni * c * STEP / 60
             res[i]['lost'][m - 1] += dni * c * frac * STEP / 60
+            res[i]['bh'][m - 1, mins // 60] += dni * c * (1 - frac) * STEP / 60
             if frac >= 0.10:
                 res[i]['shade'].setdefault(m, []).append((lt.strftime('%H:%M'), round(frac, 2)))
 
@@ -166,7 +169,11 @@ for i, s in enumerate(slots):
     r = res[i]
     lossm = np.where(r['beam'] > 0, r['lost'] / np.maximum(r['beam'], 1e-9), 0) * np.array(BEAM_SHARE)
     em = np.array(pv[key]) * WP / 1000 * (1 - lossm)
+    bs = np.array(BEAM_SHARE)[:, None]
+    hw = bs * r['bh'] / np.maximum(r['beam'], 1e-9)[:, None] + (1 - bs) * DIFF / DIFF.sum(1, keepdims=True)
+    hw = hw / hw.sum(1, keepdims=True)    # share of each month's energy produced in each local hour
     out.append(dict(house=s['house'], area=s['area'], idx=s['idx'], rect=s['rect'],
+                    hourly=[[round(float(v), 4) for v in row] for row in hw],
                     kwh_m=[round(x, 1) for x in em], kwh=round(float(em.sum()), 1),
                     unshaded=round(float(np.array(pv[key]).sum() * WP / 1000), 1),
                     shade={m: v for m, v in r['shade'].items()}))

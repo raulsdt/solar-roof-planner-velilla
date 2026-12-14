@@ -16,9 +16,19 @@ Estudio de placas solares para el pareado **U-38 / U-40**: qué placas reciben s
 - [`resumen.md`](resumen.md): mismo contenido en texto.
 - [`paneles_por_vivienda.csv`](paneles_por_vivienda.csv): todos los huecos, con pérdida y horas de sombra por estación y kWh mensuales.
 
+## Simulador de ahorro y amortización
+
+[`index.html`](index.html) es una web de un solo archivo que funciona sin conexión. Eliges vivienda y número de placas e introduces los datos de la factura: potencia contratada P1/P2 en €/kW·día, y consumo y precio de punta, llano y valle. Añades también el coste total de la instalación y el total de ayudas (subvenciones, bonificación del IBI, deducción del IRPF, ICIO…). La web calcula hora a hora, con la tarifa 2.0TD:
+
+- factura anual y mensual con y sin placas (impuesto eléctrico e IVA incluidos);
+- autoconsumo, excedentes compensados y autosuficiencia;
+- años de amortización y beneficio neto, con subida de la luz, pérdida de rendimiento de las placas y mantenimiento.
+
+Para generarla: `.venv/bin/python modelo/web.py` (usa `modelo/web_template.html` y `modelo/result.json`).
+
 ## Cómo funciona
 
-- `modelo/sim.py`: modelo 3D de la cubierta (quebrada 32° + 15°, muro de buhardilla, chimenea en la medianera, porche) y de los pareados vecinos. Calcula la posición del sol cada 5 minutos el día 21 de cada mes y lanza rayos (Möller–Trumbore) desde 24 puntos de cada placa. Guarda `modelo/result.json`.
+- `modelo/sim.py`: modelo 3D de la cubierta (quebrada 32° + 15°, muro de buhardilla, chimenea en la medianera, porche) y de los pareados vecinos. Calcula la posición del sol cada 5 minutos el día 21 de cada mes y lanza rayos (Möller–Trumbore) desde 24 puntos de cada placa. Guarda en `modelo/result.json` los kWh de cada mes y su reparto hora a hora para cada placa.
 - `modelo/gen.py`: elige la configuración (las 16 mejores + ampliación con huecos de ≤ 12,5% de pérdida) y genera el informe HTML, el Markdown y el CSV.
 - `modelo/report_pdf.py`: genera el PDF con Chrome en modo headless.
 - `modelo/pvgis_*.json`: producción mensual por orientación y pendiente de [PVGIS 5.3](https://re.jrc.ec.europa.eu/pvg_tools/) (14% de pérdidas de sistema).

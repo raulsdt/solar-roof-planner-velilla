@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Simulador de ahorro y amortización · placas solares U-38 / U-40</title>
+<style>
+:root{--page:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--axis:#c3c2b7;--line:#d9d8d2;
+  --s1:#2a78d6;--s1a:rgba(42,120,214,.16);--base:#b8b6ad;--band1:#f3f2ee;--band2:#e9e8e2;--band3:#dcdad2;--good:#006300;--bad:#b42323}
+@media (prefers-color-scheme: dark){:root{--page:#0d0d0d;--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--axis:#383835;--line:#383835;
+  --s1:#3987e5;--s1a:rgba(57,135,229,.22);--base:#5f5e58;--band1:#1f1f1d;--band2:#262624;--band3:#30302d;--good:#0ca30c;--bad:#e66767}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif}
+header{max-width:1220px;margin:0 auto;padding:28px 20px 8px}
+h1{font-size:24px;margin:0 0 4px}header p{margin:0;color:var(--ink2)}
+header a{color:var(--s1)}
+main{max-width:1220px;margin:0 auto;padding:12px 20px 40px;display:grid;grid-template-columns:360px 1fr;gap:22px;align-items:start}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:14px;margin:0 0 10px}
+.card h2 small{font-weight:400;color:var(--muted)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.row3{display:grid;grid-template-columns:62px 1fr 1fr;gap:6px 8px;align-items:center}
+.row3 .hd{font-size:11px;color:var(--muted)}
+label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink2)}
+input[type=number]{font:inherit;color:var(--ink);background:var(--page);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%;font-variant-numeric:tabular-nums}
+input[type=number]:focus{outline:2px solid var(--s1);outline-offset:-1px}
+input.bad{border-color:var(--bad)}
+input[type=range]{width:100%;accent-color:var(--s1)}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:10px}
+.seg button{font:inherit;border:0;background:transparent;color:var(--ink2);padding:8px 6px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--s1);color:#fff;font-weight:600}
+.hint{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.pl{font-size:12px;color:var(--ink2);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+@media (max-width:700px){.kpis{grid-template-columns:1fr 1fr}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi .k{font-size:12px;color:var(--ink2)}.kpi .v{font-size:24px;font-weight:700;margin:2px 0;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:11.5px;color:var(--muted)}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.chart h3{font-size:14px;margin:0 0 2px}.chart .sub{font-size:12px;color:var(--ink2);margin:0 0 8px}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink2);margin-top:6px;align-items:center}
+.sw{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.ctrl{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--ink2);margin-bottom:6px;flex-wrap:wrap}
+select{font:inherit;color:var(--ink);background:var(--page);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+th{color:var(--ink2);font-weight:600}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media (max-width:1100px){.two{grid-template-columns:1fr}}
+#tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:12px;box-shadow:0 2px 10px rgba(0,0,0,.18);display:none;z-index:9;max-width:260px}
+#tip b{font-variant-numeric:tabular-nums}
+.notes li{font-size:12.5px;color:var(--ink2);margin:4px 0}
+.reset{font:inherit;font-size:12px;background:none;border:1px solid var(--line);color:var(--ink2);border-radius:6px;padding:5px 10px;cursor:pointer}
+.hit{fill:transparent;cursor:crosshair}
+</style>
+</head>
+<body>
+<header>
+  <h1>Simulador de ahorro y amortización</h1>
+  <p>Placas solares del pareado U-38 / U-40 según el <a href="informe_placas_solares.html">estudio de sombras</a>. Introduce los datos de tu factura y el coste de la instalación.</p>
+</header>
+<main>
+<form id="f" autocomplete="off" onsubmit="return false">
+  <div class="card">
+    <h2>Instalación</h2>
+    <div class="seg" role="group" aria-label="Vivienda">
+      <button type="button" data-house="DER">Sur · U-38</button>
+      <button type="button" data-house="IZQ">Norte · U-40</button>
+    </div>
+    <label>Número de placas <span class="pl" id="nlbl"></span>
+      <input type="range" id="n" min="16" step="1"></label>
+    <p class="hint" id="nhint"></p>
+  </div>
+
+  <div class="card">
+    <h2>Potencia contratada <small>término fijo</small></h2>
+    <div class="row3">
+      <span></span><span class="hd">kW</span><span class="hd">€/kW·día</span>
+      <span class="pl">P1</span><input type="number" id="p1kw" step="0.1" min="0" max="15" aria-label="Potencia P1 en kW"><input type="number" id="p1pr" step="0.0001" min="0" max="2" aria-label="Precio P1 en euros por kW y día">
+      <span class="pl">P2</span><input type="number" id="p2kw" step="0.1" min="0" max="15" aria-label="Potencia P2 en kW"><input type="number" id="p2pr" step="0.0001" min="0" max="2" aria-label="Precio P2 en euros por kW y día">
+    </div>
+    <p class="hint">P1 = punta y llano (laborables de 8 a 24 h) · P2 = valle (noches y fines de semana).</p>
+  </div>
+
+  <div class="card">
+    <h2>Energía consumida <small>de una factura</small></h2>
+    <label style="margin-bottom:8px">Días de la factura<input type="number" id="dias" step="1" min="1" max="366"></label>
+    <div class="row3">
+      <span></span><span class="hd">kWh</span><span class="hd">€/kWh</span>
+      <span class="pl">Punta</span><input type="number" id="epunta" step="1" min="0" max="100000" aria-label="Consumo punta"><input type="number" id="ppunta" step="0.0001" min="0" max="2" aria-label="Precio punta">
+      <span class="pl">Llano</span><input type="number" id="ellano" step="1" min="0" max="100000" aria-label="Consumo llano"><input type="number" id="pllano" step="0.0001" min="0" max="2" aria-label="Precio llano">
+      <span class="pl">Valle</span><input type="number" id="evalle" step="1" min="0" max="100000" aria-label="Consumo valle"><input type="number" id="pvalle" step="0.0001" min="0" max="2" aria-label="Precio valle">
+    </div>
+    <p class="hint">Punta: laborables 10–14 y 18–22 h · Llano: 8–10, 14–18 y 22–24 h · Valle: 0–8 h y fines de semana (tarifa 2.0TD).</p>
+    <label style="margin-top:10px">Compensación de excedentes (€/kWh)<input type="number" id="pcomp" step="0.001" min="0" max="1"></label>
+  </div>
+
+  <div class="card">
+    <h2>Coste y ayudas</h2>
+    <div class="row">
+      <label>Coste total de la instalación (€)<input type="number" id="coste" step="100" min="0" max="200000" placeholder="presupuesto con IVA"></label>
+      <label>Total de ayudas (€)<input type="number" id="ayudas" step="100" min="0" max="200000" placeholder="0"></label>
+    </div>
+    <p class="hint"><b>Coste:</b> el presupuesto completo de la instalación con IVA (placas, inversor, estructura, montaje, legalización).</p>
+    <p class="hint"><b>Ayudas:</b> suma todo lo que te devuelven o te ahorras por instalar las placas: subvenciones (comunidad autónoma, fondos europeos), la bonificación del IBI de todos los años que dure, la deducción del IRPF, la bonificación del ICIO de la licencia de obra y cualquier otra ayuda municipal.</p>
+    <p class="hint" id="costehint"></p>
+    <div class="row" style="margin-top:10px">
+      <label>Subida anual de la luz (%)<input type="number" id="subida" step="0.5" min="-10" max="20"></label>
+      <label>Pérdida anual de las placas (%)<input type="number" id="degr" step="0.1" min="0" max="5"></label>
+      <label>Años a simular<input type="number" id="vida" step="1" min="5" max="40"></label>
+      <label>Mantenimiento (€/año)<input type="number" id="mant" step="10" min="0" max="5000"></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Impuestos</h2>
+    <div class="row">
+      <label>Impuesto eléctrico (%)<input type="number" id="ie" step="0.01" min="0" max="30"></label>
+      <label>IVA (%)<input type="number" id="iva" step="1" min="0" max="30"></label>
+      <label>Alquiler contador (€/mes)<input type="number" id="contador" step="0.01" min="0" max="50"></label>
+    </div>
+  </div>
+  <button type="button" class="reset" id="reset">Volver a los valores de ejemplo</button>
+</form>
+
+<section aria-live="polite">
+  <div class="kpis">
+    <div class="kpi"><div class="k">Ahorro el primer año</div><div class="v" id="k1"></div><div class="s" id="k1s"></div></div>
+    <div class="kpi"><div class="k">Factura anual</div><div class="v" id="k2"></div><div class="s" id="k2s"></div></div>
+    <div class="kpi"><div class="k">Amortización</div><div class="v" id="k3"></div><div class="s" id="k3s"></div></div>
+    <div class="kpi"><div class="k" id="k4k">Beneficio neto</div><div class="v" id="k4"></div><div class="s" id="k4s"></div></div>
+  </div>
+
+  <div class="chart">
+    <h3>¿Cuándo se paga la instalación?</h3>
+    <p class="sub">Ahorro acumulado menos la inversión neta (coste − ayudas). Cuando la línea cruza el cero, la instalación está pagada.</p>
+    <div id="c1"></div>
+  </div>
+
+  <div class="two">
+    <div class="chart">
+      <h3>Factura mensual</h3>
+      <p class="sub">Con impuestos, el primer año.</p>
+      <div id="c2"></div>
+      <div class="legend"><span><span class="sw" style="background:var(--base)"></span>Sin placas</span><span><span class="sw" style="background:var(--s1)"></span>Con placas</span></div>
+    </div>
+    <div class="chart">
+      <h3>Un día tipo</h3>
+      <p class="sub">kWh en cada hora. La franja de fondo marca el tramo de la tarifa.</p>
+      <div class="ctrl">
+        <label style="flex-direction:row;align-items:center;gap:6px">Mes <select id="mes"></select></label>
+        <label style="flex-direction:row;align-items:center;gap:6px">Día <select id="tipo"><option value="0">Laborable</option><option value="1">Fin de semana</option></select></label>
+      </div>
+      <div id="c3"></div>
+      <div class="legend"><span><span class="sw" style="background:var(--base)"></span>Consumo</span><span><span class="sw" style="background:var(--s1)"></span>Producción solar</span><span><span class="sw" style="background:var(--s1a);border:1px solid var(--s1)"></span>Excedente a la red</span></div>
+    </div>
+  </div>
+
+  <div class="chart">
+    <h3>Balance de energía del primer año</h3>
+    <table id="bal"></table>
+  </div>
+
+  <div class="card">
+    <h2>Cómo se calcula</h2>
+    <ul class="notes">
+      <li>La producción de cada placa sale del estudio de sombras: kWh de cada mes y su reparto hora a hora, con la sombra de la chimenea, la buhardilla y los vecinos. Las placas se añaden de mejor a peor; de la 17 en adelante son la ampliación.</li>
+      <li>El consumo de la factura se pasa a un año (kWh/día × 365) y se reparte por igual entre las horas de cada tramo. Si consumes más de día (teletrabajo, aerotermia, coche cargando al mediodía) ahorrarás más; si consumes casi todo de noche, menos.</li>
+      <li>Cada hora, la energía solar cubre primero tu consumo, al precio de ese tramo. Lo que sobra se compensa al precio de excedentes, como máximo hasta el coste de la energía de ese mes (compensación simplificada). El término de potencia no cambia.</li>
+      <li>Factura = (potencia + energía) × impuesto eléctrico + contador, y sobre todo el IVA. No se incluye el bono social ni los mínimos del impuesto eléctrico. Los festivos nacionales se cuentan como laborables.</li>
+      <li>Amortización: el ahorro de cada año crece con la subida de la luz y baja con la pérdida de rendimiento de las placas; se resta el mantenimiento. Es una estimación orientativa, no una oferta.</li>
+    </ul>
+  </div>
+</section>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script>
+'use strict';
+const DATA = __DATA__;
+const YEAR = 2026, WP = 0.44, KEY = 'solar-sim-v2';
+const MES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const MES_L = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DEFAULTS = {house:'DER', n:null, p1kw:4.6, p1pr:0.0950, p2kw:4.6, p2pr:0.0400, dias:30,
+  epunta:90, ellano:85, evalle:160, ppunta:0.21, pllano:0.15, pvalle:0.10, pcomp:0.06,
+  coste:null, ayudas:0, subida:2, degr:0.5, vida:25, mant:0, ie:5.11, iva:21, contador:0.81};
+const NUM = ['p1kw','p1pr','p2kw','p2pr','dias','epunta','ellano','evalle','ppunta','pllano','pvalle','pcomp','coste','ayudas','subida','degr','vida','mant','ie','iva','contador'];
+const $ = id => document.getElementById(id);
+const nf = (d=0) => new Intl.NumberFormat('es-ES',{minimumFractionDigits:d, maximumFractionDigits:d, useGrouping:'always'});
+const eur = (v,d=0) => nf(d).format(v) + ' €';
+const kwh = v => nf(0).format(v) + ' kWh';
+const pct = (v,d=0) => nf(d).format(v) + '%';
+
+// calendar: days, weekdays and weekend days per month
+const CAL = Array.from({length:12}, (_, m) => {
+  const days = new Date(YEAR, m + 1, 0).getDate(); let we = 0;
+  for (let d = 1; d <= days; d++) { const w = new Date(YEAR, m, d).getDay(); if (w === 0 || w === 6) we++; }
+  return {days, wd: days - we, we};
+});
+const period = (h, weekend) => weekend || h < 8 ? 'valle' : ((h >= 10 && h < 14) || (h >= 18 && h < 22) ? 'punta' : 'llano');
+const PER_TXT = {punta:'Punta', llano:'Llano', valle:'Valle'};
+
+let S = load();
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') return Object.assign({}, DEFAULTS, pick(s)); } catch (e) {}
+  return Object.assign({}, DEFAULTS);
+}
+function pick(s) {
+  const o = {};
+  if (s.house === 'DER' || s.house === 'IZQ') o.house = s.house;
+  if (Number.isFinite(s.n)) o.n = s.n;
+  for (const k of NUM) if (s[k] === null || Number.isFinite(s[k])) o[k] = s[k];
+  return o;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+function readNum(id) {
+  const el = $(id), v = parseFloat(String(el.value).replace(',', '.'));
+  const lo = parseFloat(el.min), hi = parseFloat(el.max);
+  const ok = Number.isFinite(v) && v >= lo && v <= hi;
+  el.classList.toggle('bad', !ok && el.value !== '');
+  return ok ? v : null;
+}
+
+function simulate(s) {
+  const panels = DATA[s.house].panels.slice(0, s.n);
+  const P = CAL.map((c, m) => Array.from({length:24}, (_, h) => panels.reduce((a, p) => a + p.kwh_m[m] * p.hourly[m][h], 0) / c.days));
+  const WD = CAL.reduce((a, c) => a + c.wd, 0), WE = CAL.reduce((a, c) => a + c.we, 0);
+  const yearDays = WD + WE, dias = Math.max(1, s.dias);
+  const rate = {punta: s.epunta / dias * yearDays / (WD * 8), llano: s.ellano / dias * yearDays / (WD * 8),
+                valle: s.evalle / dias * yearDays / (WD * 8 + WE * 24)};
+  const price = {punta: s.ppunta, llano: s.pllano, valle: s.pvalle};
+  const ie = s.ie / 100, iva = s.iva / 100;
+  const months = [], tot = {prod:0, cons:0, self:{punta:0, llano:0, valle:0}, exc:0, comp:0, before:0, after:0, wasted:0};
+  CAL.forEach((c, m) => {
+    let e0 = 0, e1 = 0, exc = 0, prod = 0, cons = 0;
+    for (const [cnt, weekend] of [[c.wd, false], [c.we, true]]) {
+      for (let h = 0; h < 24; h++) {
+        const per = period(h, weekend), use = rate[per], p = P[m][h], self = Math.min(use, p);
+        e0 += cnt * use * price[per]; e1 += cnt * (use - self) * price[per];
+        exc += cnt * (p - self); prod += cnt * p; cons += cnt * use; tot.self[per] += cnt * self;
+      }
+    }
+    const comp = Math.min(exc * s.pcomp, e1);
+    const power = (s.p1kw * s.p1pr + s.p2kw * s.p2pr) * c.days;
+    const bill = e => ((power + e) * (1 + ie) + s.contador) * (1 + iva);
+    const before = bill(e0), after = bill(e1 - comp);
+    months.push({before, after, prod, cons, exc});
+    tot.prod += prod; tot.cons += cons; tot.exc += exc; tot.comp += comp; tot.wasted += exc * s.pcomp - comp;
+    tot.before += before; tot.after += after;
+  });
+  tot.selfAll = tot.self.punta + tot.self.llano + tot.self.valle;
+  const saving = tot.before - tot.after;
+  // payback
+  if (s.coste === null) return {P, rate, months, tot, saving, net:null, years:null, pay:null, kwp: panels.length * WP};
+  const net = Math.max(0, s.coste - (s.ayudas || 0));
+  const years = [{y:0, s:0, cum:-net}]; let cum = -net, pay = null;
+  for (let y = 1; y <= s.vida; y++) {
+    const sv = saving * Math.pow(1 + s.subida / 100, y - 1) * Math.pow(1 - s.degr / 100, y - 1) - s.mant;
+    const prev = cum; cum += sv;
+    if (pay === null && prev < 0 && cum >= 0) pay = y - 1 + (-prev) / sv;
+    if (pay === null && net === 0) pay = 0;
+    years.push({y, s:sv, cum});
+  }
+  return {P, rate, months, tot, saving, net, years, pay, kwp: panels.length * WP};
+}
+
+// ---------- charts ----------
+const tip = $('tip');
+function showTip(e, html) { tip.innerHTML = html; tip.style.display = 'block';
+  const r = tip.getBoundingClientRect(); let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14; if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px'; }
+function hideTip() { tip.style.display = 'none'; }
+function bindTips(root, fn) {
+  root.querySelectorAll('[data-i]').forEach(el => {
+    el.addEventListener('mousemove', e => showTip(e, fn(+el.dataset.i)));
+    el.addEventListener('mouseleave', hideTip);
+  });
+}
+function niceStep(range, target) {
+  const raw = range / target, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag;
+}
+const T = (x, y, s, o = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${o.size || 11}" text-anchor="${o.anchor || 'middle'}" style="fill:${o.fill || 'var(--muted)'}" font-weight="${o.weight || 400}">${s}</text>`;
+
+function chartPayback(R, s) {
+  const W = 760, H = 260, l = 64, r = 16, t = 16, b = 28;
+  const vals = R.years.map(d => d.cum); let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+  if (hi - lo < 1) hi = lo + 1;
+  const st = niceStep(hi - lo, 5); lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+  const X = y => l + (W - l - r) * y / s.vida, Y = v => t + (H - t - b) * (hi - v) / (hi - lo);
+  let g = '';
+  for (let v = lo; v <= hi + 1e-6; v += st) g += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--grid)"/>` + T(l - 8, Y(v) + 4, eur(v), {anchor:'end'});
+  const xs = niceStep(s.vida, 8);
+  for (let y = 0; y <= s.vida; y += xs) g += T(X(y), H - 8, y === 0 ? 'hoy' : 'año ' + y, {anchor: y === 0 ? 'start' : (y + xs > s.vida ? 'end' : 'middle')});
+  g += `<line x1="${l}" x2="${W - r}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--ink2)" stroke-width="1.5"/>`;
+  const pts = R.years.map(d => `${X(d.y).toFixed(1)},${Y(d.cum).toFixed(1)}`).join(' ');
+  g += `<polygon points="${X(0)},${Y(0)} ${pts} ${X(s.vida)},${Y(0)}" style="fill:var(--s1a)"/>`;
+  g += `<polyline points="${pts}" fill="none" style="stroke:var(--s1)" stroke-width="2" stroke-linejoin="round"/>`;
+  if (R.pay !== null && R.pay > 0) {
+    g += `<line x1="${X(R.pay)}" x2="${X(R.pay)}" y1="${t}" y2="${H - b}" style="stroke:var(--ink)" stroke-dasharray="4 3"/>`;
+    g += `<circle cx="${X(R.pay)}" cy="${Y(0)}" r="5" style="fill:var(--s1);stroke:var(--surface)" stroke-width="2"/>`;
+    const right = X(R.pay) < W * 0.7;
+    g += T(X(R.pay) + (right ? 8 : -8), t + 12, `Pagada en ${nf(1).format(R.pay)} años`, {anchor: right ? 'start' : 'end', fill:'var(--ink)', weight:600, size:12});
+  }
+  const last = R.years[R.years.length - 1];
+  g += `<circle cx="${X(last.y)}" cy="${Y(last.cum)}" r="4" style="fill:var(--s1);stroke:var(--surface)" stroke-width="2"/>`;
+  const step = (W - l - r) / s.vida;
+  R.years.forEach((d, i) => g += `<rect class="hit" data-i="${i}" x="${X(d.y) - step / 2}" y="${t}" width="${step}" height="${H - t - b}"/>`);
+  $('c1').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ahorro acumulado frente a la inversión">${g}</svg>`;
+  bindTips($('c1'), i => { const d = R.years[i];
+    return i === 0 ? `<b>Hoy</b><br>Inversión neta: <b>${eur(R.net)}</b>` :
+      `<b>Año ${d.y}</b><br>Ahorro del año: <b>${eur(d.s)}</b><br>${d.cum < 0 ? 'Falta por recuperar' : 'Beneficio acumulado'}: <b>${eur(Math.abs(d.cum))}</b>`; });
+}
+
+function chartMonthly(R) {
+  const W = 460, H = 230, l = 46, r = 6, t = 12, b = 22;
+  let hi = Math.max(...R.months.map(m => m.before)); const st = niceStep(hi, 4); hi = Math.ceil(hi / st) * st || 1;
+  const Y = v => t + (H - t - b) * (1 - v / hi), slot = (W - l - r) / 12, bw = slot * 0.36;
+  let g = '';
+  for (let v = 0; v <= hi + 1e-6; v += st) g += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--grid)"/>` + T(l - 6, Y(v) + 4, eur(v), {anchor:'end'});
+  R.months.forEach((m, i) => {
+    const x = l + slot * i + slot / 2;
+    const bar = (x0, v, col) => { const y = Y(Math.max(0, v)), h = Y(0) - y;
+      return `<path d="M${x0},${Y(0)} V${y + Math.min(3, h)} q0,-3 3,-3 h${bw - 6} q3,0 3,3 V${Y(0)} Z" style="fill:${col}"/>`; };
+    g += bar(x - bw - 1, m.before, 'var(--base)') + bar(x + 1, m.after, 'var(--s1)');
+    g += T(x, H - 6, MES[i]);
+    g += `<rect class="hit" data-i="${i}" x="${l + slot * i}" y="${t}" width="${slot}" height="${H - t - b}"/>`;
+  });
+  g += `<line x1="${l}" x2="${W - r}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--axis)"/>`;
+  $('c2').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Factura mensual con y sin placas">${g}</svg>`;
+  bindTips($('c2'), i => { const m = R.months[i];
+    return `<b>${MES_L[i][0].toUpperCase() + MES_L[i].slice(1)}</b><br>Sin placas: <b>${eur(m.before, 2)}</b><br>Con placas: <b>${eur(m.after, 2)}</b><br>Ahorro: <b>${eur(m.before - m.after, 2)}</b>`; });
+}
+
+function chartDay(R) {
+  const m = +$('mes').value, weekend = $('tipo').value === '1';
+  const W = 460, H = 230, l = 40, r = 6, t = 22, b = 22;
+  const cons = Array.from({length:24}, (_, h) => R.rate[period(h, weekend)]), prod = R.P[m];
+  let hi = Math.max(...cons, ...prod); const st = niceStep(hi, 4); hi = Math.ceil(hi / st) * st || 1;
+  const slot = (W - l - r) / 24, X = h => l + slot * h, Y = v => t + (H - t - b) * (1 - v / hi);
+  const band = {valle:'var(--band1)', llano:'var(--band2)', punta:'var(--band3)'};
+  let g = '';
+  for (let h = 0; h < 24;) { const p = period(h, weekend); let e = h; while (e < 24 && period(e, weekend) === p) e++;
+    g += `<rect x="${X(h)}" y="${t - 14}" width="${X(e) - X(h)}" height="${H - b - t + 14}" style="fill:${band[p]}"/>`;
+    if (X(e) - X(h) > 30) g += T((X(h) + X(e)) / 2, t - 4, PER_TXT[p].toLowerCase(), {size:10, fill:'var(--ink2)'});
+    h = e; }
+  for (let v = 0; v <= hi + 1e-9; v += st) g += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--grid)"/>` + T(l - 6, Y(v) + 4, nf(st < 0.1 ? 2 : 1).format(v), {anchor:'end'});
+  cons.forEach((c, h) => g += `<rect x="${X(h) + slot * 0.18}" y="${Y(c)}" width="${slot * 0.64}" height="${Y(0) - Y(c)}" rx="1.5" style="fill:var(--base)"/>`);
+  // surplus area above consumption
+  let ex = '';
+  prod.forEach((p, h) => { if (p > cons[h]) ex += `<rect x="${X(h) + slot * 0.18}" y="${Y(p)}" width="${slot * 0.64}" height="${Y(cons[h]) - Y(p)}" style="fill:var(--s1a)"/>`; });
+  g += ex;
+  const pts = prod.map((p, h) => `${(X(h) + slot / 2).toFixed(1)},${Y(p).toFixed(1)}`).join(' ');
+  g += `<polyline points="${pts}" fill="none" style="stroke:var(--s1)" stroke-width="2" stroke-linejoin="round"/>`;
+  for (let h = 0; h <= 24; h += 6) g += T(X(h), H - 6, h + 'h', {anchor: h === 0 ? 'start' : h === 24 ? 'end' : 'middle'});
+  g += `<line x1="${l}" x2="${W - r}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--axis)"/>`;
+  for (let h = 0; h < 24; h++) g += `<rect class="hit" data-i="${h}" x="${X(h)}" y="${t}" width="${slot}" height="${H - t - b}"/>`;
+  $('c3').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Consumo y producción en un día tipo">${g}</svg>`;
+  bindTips($('c3'), h => { const c = cons[h], p = prod[h], s = Math.min(c, p);
+    return `<b>${h}:00–${h + 1}:00 · ${PER_TXT[period(h, weekend)]}</b><br>Consumo: <b>${nf(2).format(c)} kWh</b><br>Producción: <b>${nf(2).format(p)} kWh</b><br>Autoconsumo: <b>${nf(2).format(s)} kWh</b><br>Excedente: <b>${nf(2).format(p - s)} kWh</b>`; });
+}
+
+function table(R) {
+  const t = R.tot, rows = [
+    ['Producción de las placas', kwh(t.prod), ''],
+    ['Consumida en casa (autoconsumo)', kwh(t.selfAll), pct(100 * t.selfAll / Math.max(t.prod, 1e-9)) + ' de lo producido'],
+    ['· en punta', kwh(t.self.punta), ''], ['· en llano', kwh(t.self.llano), ''], ['· en valle (fines de semana)', kwh(t.self.valle), ''],
+    ['Excedentes a la red', kwh(t.exc), 'compensados: ' + eur(t.comp)],
+    ['Consumo anual de la casa', kwh(t.cons), ''],
+    ['Cubierto con las placas (autosuficiencia)', pct(100 * t.selfAll / Math.max(t.cons, 1e-9)), ''],
+  ];
+  if (t.wasted > 1) rows.push(['Excedentes que no se pueden compensar', eur(t.wasted), 'superan el coste de la energía del mes; una batería o más consumo de día los aprovecharía']);
+  $('bal').innerHTML = '<tbody>' + rows.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td style="color:var(--muted);font-size:12px">${r[2]}</td></tr>`).join('') + '</tbody>';
+}
+
+// ---------- wiring ----------
+function maxN(h) { return DATA[h].panels.length; }
+function syncForm() {
+  document.querySelectorAll('[data-house]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.house === S.house)));
+  const n = $('n'); n.max = maxN(S.house); if (S.n === null || S.n > maxN(S.house) || S.n < 16) S.n = maxN(S.house); n.value = S.n;
+  for (const k of NUM) $(k).value = S[k] === null ? '' : S[k];
+}
+function render() {
+  const R = simulate(S), s = S;
+  const kwhYear = DATA[s.house].panels.slice(0, s.n).reduce((a, p) => a + p.kwh_m.reduce((x, y) => x + y, 0), 0);
+  $('nlbl').textContent = `${s.n} placas · ${nf(2).format(R.kwp)} kWp`;
+  $('nhint').textContent = `${DATA[s.house].name} (${DATA[s.house].sub}) · ${kwh(kwhYear)} al año. 16 = configuración mínima; ${maxN(s.house)} = recomendada en el estudio.`;
+  $('costehint').textContent = R.net === null ? '' : `Inversión neta: ${eur(R.net)} (coste − ayudas).`;
+  $('k1').textContent = eur(R.saving); $('k1').style.color = R.saving >= 0 ? 'var(--good)' : 'var(--bad)';
+  $('k1s').textContent = `${pct(100 * R.saving / Math.max(R.tot.before, 1e-9))} menos en la factura · ${eur(R.saving / 12)} al mes`;
+  $('k2').textContent = eur(R.tot.after);
+  $('k2s').textContent = `antes ${eur(R.tot.before)} al año`;
+  if (R.net === null) {
+    $('k3').textContent = '—'; $('k3').style.color = '';
+    $('k3s').textContent = 'introduce el coste total de la instalación';
+    $('k4k').textContent = `Beneficio neto a ${s.vida} años`; $('k4').textContent = '—'; $('k4').style.color = ''; $('k4s').textContent = 'necesita el coste de la instalación';
+  } else {
+    const last = R.years[R.years.length - 1];
+    $('k3').textContent = R.pay === null ? `> ${s.vida} años` : R.pay === 0 ? 'Inmediata' : `${nf(1).format(R.pay)} años`; $('k3').style.color = '';
+    $('k3s').textContent = `inversión neta ${eur(R.net)} (${eur(s.coste)} − ${eur(s.ayudas || 0)} de ayudas)`;
+    $('k4k').textContent = `Beneficio neto a ${s.vida} años`;
+    $('k4').textContent = eur(last.cum); $('k4').style.color = last.cum >= 0 ? 'var(--good)' : 'var(--bad)';
+    $('k4s').textContent = R.net > 0 ? `${nf(1).format(last.cum / R.net + 1)} € por cada € invertido` : 'sin inversión neta';
+  }
+  if (R.net === null) $('c1').innerHTML = '<p class="sub" style="padding:40px 0;text-align:center">Introduce el <b>coste total de la instalación</b> (y las ayudas, si las hay) para ver en cuántos años se paga.</p>';
+  else chartPayback(R, s);
+  chartMonthly(R); chartDay(R); table(R);
+  save();
+}
+
+MES.forEach((m, i) => $('mes').insertAdjacentHTML('beforeend', `<option value="${i}">${MES_L[i]}</option>`));
+$('mes').value = 5;
+document.querySelectorAll('[data-house]').forEach(b => b.addEventListener('click', () => { S.house = b.dataset.house; S.n = maxN(S.house); syncForm(); render(); }));
+$('n').addEventListener('input', () => { S.n = +$('n').value; render(); });
+for (const k of NUM) $(k).addEventListener('input', () => {
+  if ((k === 'coste' || k === 'ayudas') && $(k).value.trim() === '') { $(k).classList.remove('bad'); S[k] = k === 'coste' ? null : 0; render(); return; }
+  const v = readNum(k); if (v === null) return;
+  S[k] = v; render();
+});
+$('mes').addEventListener('change', render); $('tipo').addEventListener('change', render);
+$('reset').addEventListener('click', () => { S = Object.assign({}, DEFAULTS); document.querySelectorAll('input.bad').forEach(e => e.classList.remove('bad')); syncForm(); render(); });
+syncForm(); render();
+</script>
+</body>
+</html>
