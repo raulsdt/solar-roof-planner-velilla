@@ -23,6 +23,16 @@ main{max-width:1220px;margin:0 auto;padding:12px 20px 40px;display:grid;grid-tem
 .row{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
 .row3{display:grid;grid-template-columns:62px 1fr 1fr;gap:6px 8px;align-items:center}
 .row3 .hd{font-size:11px;color:var(--muted)}
+.row4{display:grid;grid-template-columns:40px 1fr 1fr 1fr;gap:4px 6px;align-items:center}
+.row4 .hd{font-size:11px;color:var(--muted)}.row4 .mn{font-size:12px;color:var(--ink2);font-weight:600}
+.row4 input{padding:4px 6px}
+.tot{font-size:12px;color:var(--ink2);margin:8px 0 0;font-variant-numeric:tabular-nums}
+.fill{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+td.bar{width:22%;min-width:90px}td.bar span{display:block;height:10px;border-radius:0 3px 3px 0;background:var(--s1)}
+#mtab td:first-child{white-space:nowrap}tr.best td:first-child,tr.worst td:first-child{font-weight:700}
+tfoot td{font-weight:700;border-bottom:0}
+.tag{font-size:10.5px;font-weight:600;border-radius:4px;padding:1px 5px;margin-left:6px;border:1px solid var(--line);color:var(--ink2)}
+.scroll{overflow-x:auto}
 label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink2)}
 input[type=number]{font:inherit;color:var(--ink);background:var(--page);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%;font-variant-numeric:tabular-nums}
 input[type=number]:focus{outline:2px solid var(--s1);outline-offset:-1px}
@@ -85,13 +95,19 @@ th{color:var(--ink2);font-weight:600}td.n{text-align:right;font-variant-numeric:
   </div>
 
   <div class="card">
-    <h2>Energía consumida <small>de una factura</small></h2>
-    <label style="margin-bottom:8px">Días de la factura<input type="number" id="dias" step="1" min="1" max="366"></label>
-    <div class="row3">
-      <span></span><span class="hd">kWh</span><span class="hd">€/kWh</span>
-      <span class="pl">Punta</span><input type="number" id="epunta" step="1" min="0" max="100000" aria-label="Consumo punta"><input type="number" id="ppunta" step="0.0001" min="0" max="2" aria-label="Precio punta">
-      <span class="pl">Llano</span><input type="number" id="ellano" step="1" min="0" max="100000" aria-label="Consumo llano"><input type="number" id="pllano" step="0.0001" min="0" max="2" aria-label="Precio llano">
-      <span class="pl">Valle</span><input type="number" id="evalle" step="1" min="0" max="100000" aria-label="Consumo valle"><input type="number" id="pvalle" step="0.0001" min="0" max="2" aria-label="Precio valle">
+    <h2>Energía consumida <small>kWh de cada mes</small></h2>
+    <div class="row4" id="emes">
+      <span></span><span class="hd">Punta</span><span class="hd">Llano</span><span class="hd">Valle</span>
+    </div>
+    <p class="tot" id="etot"></p>
+    <div class="fill">
+      <button type="button" class="reset" id="copy">Copiar enero al resto de meses</button>
+    </div>
+    <p class="hint">Copia los kWh de cada factura en su mes. Si una factura abarca dos meses, reparte los kWh por días. Si solo tienes una factura, ponla en enero y pulsa «Copiar».</p>
+    <h2 style="margin-top:14px">Precio de la energía <small>€/kWh, igual todo el año</small></h2>
+    <div class="row4" style="grid-template-columns:1fr 1fr 1fr">
+      <span class="hd">Punta</span><span class="hd">Llano</span><span class="hd">Valle</span>
+      <input type="number" id="ppunta" step="0.0001" min="0" max="2" aria-label="Precio punta"><input type="number" id="pllano" step="0.0001" min="0" max="2" aria-label="Precio llano"><input type="number" id="pvalle" step="0.0001" min="0" max="2" aria-label="Precio valle">
     </div>
     <p class="hint">Punta: laborables 10–14 y 18–22 h · Llano: 8–10, 14–18 y 22–24 h · Valle: 0–8 h y fines de semana (tarifa 2.0TD).</p>
     <label style="margin-top:10px">Compensación de excedentes (€/kWh)<input type="number" id="pcomp" step="0.001" min="0" max="1"></label>
@@ -159,6 +175,12 @@ th{color:var(--ink2);font-weight:600}td.n{text-align:right;font-variant-numeric:
   </div>
 
   <div class="chart">
+    <h3>Ahorro mes a mes</h3>
+    <p class="sub" id="mesub"></p>
+    <div class="scroll"><table id="mtab"></table></div>
+  </div>
+
+  <div class="chart">
     <h3>Balance de energía del primer año</h3>
     <table id="bal"></table>
   </div>
@@ -167,7 +189,7 @@ th{color:var(--ink2);font-weight:600}td.n{text-align:right;font-variant-numeric:
     <h2>Cómo se calcula</h2>
     <ul class="notes">
       <li>La producción de cada placa sale del estudio de sombras: kWh de cada mes y su reparto hora a hora, con la sombra de la chimenea, la buhardilla y los vecinos. Las placas se añaden de mejor a peor; de la 17 en adelante son la ampliación.</li>
-      <li>El consumo de la factura se pasa a un año (kWh/día × 365) y se reparte por igual entre las horas de cada tramo. Si consumes más de día (teletrabajo, aerotermia, coche cargando al mediodía) ahorrarás más; si consumes casi todo de noche, menos.</li>
+      <li>El consumo de cada mes se reparte por igual entre las horas de su tramo en ese mes (laborables y fines de semana según el calendario). Así se compara mes a mes con lo que producen las placas: en verano hay más sol y más ahorro, en invierno menos. Si consumes más de día (teletrabajo, aerotermia, coche cargando al mediodía) ahorrarás más; si consumes casi todo de noche, menos.</li>
       <li>Cada hora, la energía solar cubre primero tu consumo, al precio de ese tramo. Lo que sobra se compensa al precio de excedentes, como máximo hasta el coste de la energía de ese mes (compensación simplificada). El término de potencia no cambia.</li>
       <li>Factura = (potencia + energía) × impuesto eléctrico + contador, y sobre todo el IVA. No se incluye el bono social ni los mínimos del impuesto eléctrico. Los festivos nacionales se cuentan como laborables.</li>
       <li>Amortización: el ahorro de cada año crece con la subida de la luz y baja con la pérdida de rendimiento de las placas; se resta el mantenimiento. Es una estimación orientativa, no una oferta.</li>
@@ -180,13 +202,16 @@ th{color:var(--ink2);font-weight:600}td.n{text-align:right;font-variant-numeric:
 <script>
 'use strict';
 const DATA = __DATA__;
-const YEAR = 2026, WP = 0.44, KEY = 'solar-sim-v2';
+const YEAR = 2026, WP = 0.44, KEY = 'solar-sim-v3', OLD_KEY = 'solar-sim-v2';
 const MES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 const MES_L = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-const DEFAULTS = {house:'DER', n:null, p1kw:4.6, p1pr:0.0950, p2kw:4.6, p2pr:0.0400, dias:30,
-  epunta:90, ellano:85, evalle:160, ppunta:0.21, pllano:0.15, pvalle:0.10, pcomp:0.06,
+// example consumption: a 30-day bill of 90/85/160 kWh, shaped by season (heating in winter, A/C in summer)
+const SEASON = [1.25, 1.15, 1.0, 0.9, 0.85, 0.95, 1.15, 1.1, 0.9, 0.9, 1.05, 1.25];
+const DEFAULTS = {house:'DER', n:null, p1kw:4.6, p1pr:0.0950, p2kw:4.6, p2pr:0.0400,
+  e: SEASON.map((f, m) => { const d = new Date(2026, m + 1, 0).getDate(); return [90, 85, 160].map(v => Math.round(v * f * d / 30)); }),
+  ppunta:0.21, pllano:0.15, pvalle:0.10, pcomp:0.06,
   coste:null, ayudas:0, subida:2, degr:0.5, vida:25, mant:0, ie:5.11, iva:21, contador:0.81};
-const NUM = ['p1kw','p1pr','p2kw','p2pr','dias','epunta','ellano','evalle','ppunta','pllano','pvalle','pcomp','coste','ayudas','subida','degr','vida','mant','ie','iva','contador'];
+const NUM = ['p1kw','p1pr','p2kw','p2pr','ppunta','pllano','pvalle','pcomp','coste','ayudas','subida','degr','vida','mant','ie','iva','contador'];
 const $ = id => document.getElementById(id);
 const nf = (d=0) => new Intl.NumberFormat('es-ES',{minimumFractionDigits:d, maximumFractionDigits:d, useGrouping:'always'});
 const eur = (v,d=0) => nf(d).format(v) + ' €';
@@ -201,18 +226,30 @@ const CAL = Array.from({length:12}, (_, m) => {
 });
 const period = (h, weekend) => weekend || h < 8 ? 'valle' : ((h >= 10 && h < 14) || (h >= 18 && h < 22) ? 'punta' : 'llano');
 const PER_TXT = {punta:'Punta', llano:'Llano', valle:'Valle'};
+const PERS = ['punta', 'llano', 'valle'], E_MAX = 20000;
+const cap = w => w[0].toUpperCase() + w.slice(1);
 
 let S = load();
 
+function fresh() { return Object.assign({}, DEFAULTS, {e: DEFAULTS.e.map(r => r.slice())}); }
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') return Object.assign({}, DEFAULTS, pick(s)); } catch (e) {}
-  return Object.assign({}, DEFAULTS);
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') return Object.assign(fresh(), pick(s)); } catch (e) {}
+  try { // previous version: one bill (kWh over N days) -> same daily rate every month
+    const o = JSON.parse(localStorage.getItem(OLD_KEY));
+    if (o && typeof o === 'object') {
+      const s = Object.assign(fresh(), pick(o)), v = [o.epunta, o.ellano, o.evalle], d = o.dias;
+      if (v.every(Number.isFinite) && Number.isFinite(d) && d > 0) s.e = CAL.map(c => v.map(x => Math.round(x / d * c.days)));
+      return s;
+    }
+  } catch (e) {}
+  return fresh();
 }
 function pick(s) {
   const o = {};
   if (s.house === 'DER' || s.house === 'IZQ') o.house = s.house;
   if (Number.isFinite(s.n)) o.n = s.n;
   for (const k of NUM) if (s[k] === null || Number.isFinite(s[k])) o[k] = s[k];
+  if (Array.isArray(s.e) && s.e.length === 12 && s.e.every(r => Array.isArray(r) && r.length === 3 && r.every(v => Number.isFinite(v) && v >= 0 && v <= E_MAX))) o.e = s.e.map(r => r.slice());
   return o;
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
@@ -228,27 +265,25 @@ function readNum(id) {
 function simulate(s) {
   const panels = DATA[s.house].panels.slice(0, s.n);
   const P = CAL.map((c, m) => Array.from({length:24}, (_, h) => panels.reduce((a, p) => a + p.kwh_m[m] * p.hourly[m][h], 0) / c.days));
-  const WD = CAL.reduce((a, c) => a + c.wd, 0), WE = CAL.reduce((a, c) => a + c.we, 0);
-  const yearDays = WD + WE, dias = Math.max(1, s.dias);
-  const rate = {punta: s.epunta / dias * yearDays / (WD * 8), llano: s.ellano / dias * yearDays / (WD * 8),
-                valle: s.evalle / dias * yearDays / (WD * 8 + WE * 24)};
+  // kWh per hour inside each tariff period, per month
+  const rate = CAL.map((c, m) => ({punta: s.e[m][0] / (c.wd * 8), llano: s.e[m][1] / (c.wd * 8), valle: s.e[m][2] / (c.wd * 8 + c.we * 24)}));
   const price = {punta: s.ppunta, llano: s.pllano, valle: s.pvalle};
   const ie = s.ie / 100, iva = s.iva / 100;
   const months = [], tot = {prod:0, cons:0, self:{punta:0, llano:0, valle:0}, exc:0, comp:0, before:0, after:0, wasted:0};
   CAL.forEach((c, m) => {
-    let e0 = 0, e1 = 0, exc = 0, prod = 0, cons = 0;
+    let e0 = 0, e1 = 0, exc = 0, prod = 0, cons = 0, selfm = 0;
     for (const [cnt, weekend] of [[c.wd, false], [c.we, true]]) {
       for (let h = 0; h < 24; h++) {
-        const per = period(h, weekend), use = rate[per], p = P[m][h], self = Math.min(use, p);
+        const per = period(h, weekend), use = rate[m][per], p = P[m][h], self = Math.min(use, p);
         e0 += cnt * use * price[per]; e1 += cnt * (use - self) * price[per];
-        exc += cnt * (p - self); prod += cnt * p; cons += cnt * use; tot.self[per] += cnt * self;
+        exc += cnt * (p - self); prod += cnt * p; cons += cnt * use; tot.self[per] += cnt * self; selfm += cnt * self;
       }
     }
     const comp = Math.min(exc * s.pcomp, e1);
     const power = (s.p1kw * s.p1pr + s.p2kw * s.p2pr) * c.days;
     const bill = e => ((power + e) * (1 + ie) + s.contador) * (1 + iva);
     const before = bill(e0), after = bill(e1 - comp);
-    months.push({before, after, prod, cons, exc});
+    months.push({before, after, prod, cons, exc, self: selfm, comp});
     tot.prod += prod; tot.cons += cons; tot.exc += exc; tot.comp += comp; tot.wasted += exc * s.pcomp - comp;
     tot.before += before; tot.after += after;
   });
@@ -334,13 +369,13 @@ function chartMonthly(R) {
   g += `<line x1="${l}" x2="${W - r}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--axis)"/>`;
   $('c2').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Factura mensual con y sin placas">${g}</svg>`;
   bindTips($('c2'), i => { const m = R.months[i];
-    return `<b>${MES_L[i][0].toUpperCase() + MES_L[i].slice(1)}</b><br>Sin placas: <b>${eur(m.before, 2)}</b><br>Con placas: <b>${eur(m.after, 2)}</b><br>Ahorro: <b>${eur(m.before - m.after, 2)}</b>`; });
+    return `<b>${cap(MES_L[i])}</b><br>Sin placas: <b>${eur(m.before, 2)}</b><br>Con placas: <b>${eur(m.after, 2)}</b><br>Ahorro: <b>${eur(m.before - m.after, 2)}</b>`; });
 }
 
 function chartDay(R) {
   const m = +$('mes').value, weekend = $('tipo').value === '1';
   const W = 460, H = 230, l = 40, r = 6, t = 22, b = 22;
-  const cons = Array.from({length:24}, (_, h) => R.rate[period(h, weekend)]), prod = R.P[m];
+  const cons = Array.from({length:24}, (_, h) => R.rate[m][period(h, weekend)]), prod = R.P[m];
   let hi = Math.max(...cons, ...prod); const st = niceStep(hi, 4); hi = Math.ceil(hi / st) * st || 1;
   const slot = (W - l - r) / 24, X = h => l + slot * h, Y = v => t + (H - t - b) * (1 - v / hi);
   const band = {valle:'var(--band1)', llano:'var(--band2)', punta:'var(--band3)'};
@@ -365,6 +400,23 @@ function chartDay(R) {
     return `<b>${h}:00–${h + 1}:00 · ${PER_TXT[period(h, weekend)]}</b><br>Consumo: <b>${nf(2).format(c)} kWh</b><br>Producción: <b>${nf(2).format(p)} kWh</b><br>Autoconsumo: <b>${nf(2).format(s)} kWh</b><br>Excedente: <b>${nf(2).format(p - s)} kWh</b>`; });
 }
 
+function monthTable(R) {
+  const sv = R.months.map(m => m.before - m.after), hi = Math.max(...sv, 1e-9);
+  const best = sv.indexOf(Math.max(...sv)), worst = sv.indexOf(Math.min(...sv));
+  $('mesub').innerHTML = `Primer año, con impuestos. Más ahorro en <b>${MES_L[best]}</b> (${eur(sv[best])}) y menos en <b>${MES_L[worst]}</b> (${eur(sv[worst])}).`;
+  const head = '<thead><tr><th>Mes</th><th class="n">Consumo</th><th class="n">Producción</th><th class="n">Autoconsumo</th><th class="n">Excedente</th><th class="n">Sin placas</th><th class="n">Con placas</th><th class="n">Ahorro</th><th></th></tr></thead>';
+  const rows = R.months.map((m, i) => {
+    const tag = i === best ? '<span class="tag">más ahorro</span>' : i === worst ? '<span class="tag">menos ahorro</span>' : '';
+    return `<tr data-i="${i}"${i === best ? ' class="best"' : i === worst ? ' class="worst"' : ''}><td>${cap(MES_L[i])}${tag}</td><td class="n">${kwh(m.cons)}</td><td class="n">${kwh(m.prod)}</td><td class="n">${kwh(m.self)}</td><td class="n">${kwh(m.exc)}</td>` +
+      `<td class="n">${eur(m.before, 2)}</td><td class="n">${eur(m.after, 2)}</td><td class="n"><b>${eur(sv[i], 2)}</b></td><td class="bar"><span style="width:${Math.max(0, 100 * sv[i] / hi).toFixed(1)}%"></span></td></tr>`;
+  }).join('');
+  const t = R.tot;
+  const foot = `<tfoot><tr><td>Año</td><td class="n">${kwh(t.cons)}</td><td class="n">${kwh(t.prod)}</td><td class="n">${kwh(t.selfAll)}</td><td class="n">${kwh(t.exc)}</td><td class="n">${eur(t.before, 2)}</td><td class="n">${eur(t.after, 2)}</td><td class="n">${eur(R.saving, 2)}</td><td></td></tr></tfoot>`;
+  $('mtab').innerHTML = head + '<tbody>' + rows + '</tbody>' + foot;
+  bindTips($('mtab'), i => { const m = R.months[i];
+    return `<b>${cap(MES_L[i])}</b><br>Las placas cubren el <b>${pct(100 * m.self / Math.max(m.cons, 1e-9))}</b> de tu consumo<br>Ahorro: <b>${pct(100 * sv[i] / Math.max(m.before, 1e-9))}</b> de la factura<br>Excedente compensado: <b>${eur(m.comp * (1 + S.ie / 100) * (1 + S.iva / 100), 2)}</b>`; });
+}
+
 function table(R) {
   const t = R.tot, rows = [
     ['Producción de las placas', kwh(t.prod), ''],
@@ -380,10 +432,18 @@ function table(R) {
 
 // ---------- wiring ----------
 function maxN(h) { return DATA[h].panels.length; }
+function buildMonths() {
+  const box = $('emes');
+  MES.forEach((m, i) => {
+    box.insertAdjacentHTML('beforeend', `<span class="mn">${m}</span>` + PERS.map((p, j) =>
+      `<input type="number" id="e${i}_${j}" data-m="${i}" data-p="${j}" step="1" min="0" max="${E_MAX}" aria-label="Consumo ${PER_TXT[p].toLowerCase()} de ${MES_L[i]} en kWh">`).join(''));
+  });
+}
 function syncForm() {
   document.querySelectorAll('[data-house]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.house === S.house)));
   const n = $('n'); n.max = maxN(S.house); if (S.n === null || S.n > maxN(S.house) || S.n < 16) S.n = maxN(S.house); n.value = S.n;
   for (const k of NUM) $(k).value = S[k] === null ? '' : S[k];
+  S.e.forEach((r, i) => r.forEach((v, j) => { $(`e${i}_${j}`).value = v; }));
 }
 function render() {
   const R = simulate(S), s = S;
@@ -409,10 +469,13 @@ function render() {
   }
   if (R.net === null) $('c1').innerHTML = '<p class="sub" style="padding:40px 0;text-align:center">Introduce el <b>coste total de la instalación</b> (y las ayudas, si las hay) para ver en cuántos años se paga.</p>';
   else chartPayback(R, s);
-  chartMonthly(R); chartDay(R); table(R);
+  const et = PERS.map((_, j) => S.e.reduce((a, r) => a + r[j], 0));
+  $('etot').textContent = `Total año: ${kwh(et[0] + et[1] + et[2])} (punta ${nf(0).format(et[0])} · llano ${nf(0).format(et[1])} · valle ${nf(0).format(et[2])})`;
+  chartMonthly(R); chartDay(R); monthTable(R); table(R);
   save();
 }
 
+buildMonths();
 MES.forEach((m, i) => $('mes').insertAdjacentHTML('beforeend', `<option value="${i}">${MES_L[i]}</option>`));
 $('mes').value = 5;
 document.querySelectorAll('[data-house]').forEach(b => b.addEventListener('click', () => { S.house = b.dataset.house; S.n = maxN(S.house); syncForm(); render(); }));
@@ -422,8 +485,13 @@ for (const k of NUM) $(k).addEventListener('input', () => {
   const v = readNum(k); if (v === null) return;
   S[k] = v; render();
 });
+document.querySelectorAll('#emes input').forEach(el => el.addEventListener('input', () => {
+  const v = readNum(el.id); if (v === null) return;
+  S.e[+el.dataset.m][+el.dataset.p] = v; render();
+}));
+$('copy').addEventListener('click', () => { S.e = S.e.map(() => S.e[0].slice()); syncForm(); render(); });
 $('mes').addEventListener('change', render); $('tipo').addEventListener('change', render);
-$('reset').addEventListener('click', () => { S = Object.assign({}, DEFAULTS); document.querySelectorAll('input.bad').forEach(e => e.classList.remove('bad')); syncForm(); render(); });
+$('reset').addEventListener('click', () => { S = fresh(); document.querySelectorAll('input.bad').forEach(e => e.classList.remove('bad')); syncForm(); render(); });
 syncForm(); render();
 </script>
 </body>

@@ -18,10 +18,11 @@ Estudio de placas solares para el pareado **U-38 / U-40**: qué placas reciben s
 
 ## Simulador de ahorro y amortización
 
-[`index.html`](index.html) es una web de un solo archivo que funciona sin conexión. Eliges vivienda y número de placas e introduces los datos de la factura: potencia contratada P1/P2 en €/kW·día, y consumo y precio de punta, llano y valle. Añades también el coste total de la instalación y el total de ayudas (subvenciones, bonificación del IBI, deducción del IRPF, ICIO…). La web calcula hora a hora, con la tarifa 2.0TD:
+[`index.html`](index.html) es una web de un solo archivo que funciona sin conexión. Eliges vivienda y número de placas e introduces los datos de la factura: potencia contratada P1/P2 en €/kW·día, los kWh de punta, llano y valle de cada mes (con un botón para copiar enero al resto si solo tienes una factura) y el precio de cada tramo, igual todo el año. Añades también el coste total de la instalación y el total de ayudas (subvenciones, bonificación del IBI, deducción del IRPF, ICIO…). La web calcula hora a hora, con la tarifa 2.0TD:
 
 - factura anual y mensual con y sin placas (impuesto eléctrico e IVA incluidos);
 - autoconsumo, excedentes compensados y autosuficiencia;
+- tabla de ahorro mes a mes (consumo, producción, autoconsumo, excedente y factura de cada mes), que marca el mes de más y de menos ahorro;
 - años de amortización y beneficio neto, con subida de la luz, pérdida de rendimiento de las placas y mantenimiento.
 
 Para generarla: `.venv/bin/python modelo/web.py` (usa `modelo/web_template.html` y `modelo/result.json`).
