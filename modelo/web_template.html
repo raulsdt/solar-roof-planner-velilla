@@ -28,11 +28,11 @@ main{max-width:1220px;margin:0 auto;padding:12px 20px 40px;display:grid;grid-tem
 .row4 input{padding:4px 6px}
 .tot{font-size:12px;color:var(--ink2);margin:8px 0 0;font-variant-numeric:tabular-nums}
 .fill{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-td.bar{width:22%;min-width:90px}td.bar span{display:block;height:10px;border-radius:0 3px 3px 0;background:var(--s1)}
 #mtab td:first-child{white-space:nowrap}tr.best td:first-child,tr.worst td:first-child{font-weight:700}
 tfoot td{font-weight:700;border-bottom:0}
 .tag{font-size:10.5px;font-weight:600;border-radius:4px;padding:1px 5px;margin-left:6px;border:1px solid var(--line);color:var(--ink2)}
 .scroll{overflow-x:auto}
+main>section{min-width:0}
 label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink2)}
 input[type=number]{font:inherit;color:var(--ink);background:var(--page);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%;font-variant-numeric:tabular-nums}
 input[type=number]:focus{outline:2px solid var(--s1);outline-offset:-1px}
@@ -401,17 +401,17 @@ function chartDay(R) {
 }
 
 function monthTable(R) {
-  const sv = R.months.map(m => m.before - m.after), hi = Math.max(...sv, 1e-9);
+  const sv = R.months.map(m => m.before - m.after);
   const best = sv.indexOf(Math.max(...sv)), worst = sv.indexOf(Math.min(...sv));
   $('mesub').innerHTML = `Primer año, con impuestos. Más ahorro en <b>${MES_L[best]}</b> (${eur(sv[best])}) y menos en <b>${MES_L[worst]}</b> (${eur(sv[worst])}).`;
-  const head = '<thead><tr><th>Mes</th><th class="n">Consumo</th><th class="n">Producción</th><th class="n">Autoconsumo</th><th class="n">Excedente</th><th class="n">Sin placas</th><th class="n">Con placas</th><th class="n">Ahorro</th><th></th></tr></thead>';
+  const head = '<thead><tr><th>Mes</th><th class="n">Consumo</th><th class="n">Producción</th><th class="n">Autoconsumo</th><th class="n">Excedente</th><th class="n">Sin placas</th><th class="n">Con placas</th><th class="n">Ahorro</th></tr></thead>';
   const rows = R.months.map((m, i) => {
     const tag = i === best ? '<span class="tag">más ahorro</span>' : i === worst ? '<span class="tag">menos ahorro</span>' : '';
     return `<tr data-i="${i}"${i === best ? ' class="best"' : i === worst ? ' class="worst"' : ''}><td>${cap(MES_L[i])}${tag}</td><td class="n">${kwh(m.cons)}</td><td class="n">${kwh(m.prod)}</td><td class="n">${kwh(m.self)}</td><td class="n">${kwh(m.exc)}</td>` +
-      `<td class="n">${eur(m.before, 2)}</td><td class="n">${eur(m.after, 2)}</td><td class="n"><b>${eur(sv[i], 2)}</b></td><td class="bar"><span style="width:${Math.max(0, 100 * sv[i] / hi).toFixed(1)}%"></span></td></tr>`;
+      `<td class="n">${eur(m.before, 2)}</td><td class="n">${eur(m.after, 2)}</td><td class="n"><b>${eur(sv[i], 2)}</b></td></tr>`;
   }).join('');
   const t = R.tot;
-  const foot = `<tfoot><tr><td>Año</td><td class="n">${kwh(t.cons)}</td><td class="n">${kwh(t.prod)}</td><td class="n">${kwh(t.selfAll)}</td><td class="n">${kwh(t.exc)}</td><td class="n">${eur(t.before, 2)}</td><td class="n">${eur(t.after, 2)}</td><td class="n">${eur(R.saving, 2)}</td><td></td></tr></tfoot>`;
+  const foot = `<tfoot><tr><td>Año</td><td class="n">${kwh(t.cons)}</td><td class="n">${kwh(t.prod)}</td><td class="n">${kwh(t.selfAll)}</td><td class="n">${kwh(t.exc)}</td><td class="n">${eur(t.before, 2)}</td><td class="n">${eur(t.after, 2)}</td><td class="n">${eur(R.saving, 2)}</td></tr></tfoot>`;
   $('mtab').innerHTML = head + '<tbody>' + rows + '</tbody>' + foot;
   bindTips($('mtab'), i => { const m = R.months[i];
     return `<b>${cap(MES_L[i])}</b><br>Las placas cubren el <b>${pct(100 * m.self / Math.max(m.cons, 1e-9))}</b> de tu consumo<br>Ahorro: <b>${pct(100 * sv[i] / Math.max(m.before, 1e-9))}</b> de la factura<br>Excedente compensado: <b>${eur(m.comp * (1 + S.ie / 100) * (1 + S.iva / 100), 2)}</b>`; });
