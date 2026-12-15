@@ -82,6 +82,8 @@ th{color:var(--ink2);font-weight:600}td.n{text-align:right;font-variant-numeric:
     <label>Número de placas <span class="pl" id="nlbl"></span>
       <input type="range" id="n" min="16" step="1"></label>
     <p class="hint" id="nhint"></p>
+    <label style="margin-top:10px">Potencia máxima de cada placa (Wp)<input type="number" id="wp" step="5" min="100" max="800"></label>
+    <p class="hint">Potencia pico de la ficha técnica de la placa. El estudio usa placas de 440 Wp (1722 × 1134 mm); la producción se escala en proporción. Si la placa es más grande que esa medida, puede que no quepan todas en los mismos huecos.</p>
   </div>
 
   <div class="card">
@@ -200,7 +202,7 @@ th{color:var(--ink2);font-weight:600}td.n{text-align:right;font-variant-numeric:
   <div class="card">
     <h2>Cómo se calcula</h2>
     <ul class="notes">
-      <li>La producción de cada placa sale del estudio de sombras: kWh de cada mes y su reparto hora a hora, con la sombra de la chimenea, la buhardilla y los vecinos. Las placas se añaden de mejor a peor; de la 17 en adelante son la ampliación.</li>
+      <li>La producción de cada placa sale del estudio de sombras (calculado para placas de 440 Wp y escalado a la potencia que indiques): kWh de cada mes y su reparto hora a hora, con la sombra de la chimenea, la buhardilla y los vecinos. Las placas se añaden de mejor a peor; de la 17 en adelante son la ampliación.</li>
       <li>El consumo de cada mes se reparte por igual entre las horas de su tramo en ese mes (laborables y fines de semana según el calendario). Así se compara mes a mes con lo que producen las placas: en verano hay más sol y más ahorro, en invierno menos. Si consumes más de día (teletrabajo, aerotermia, coche cargando al mediodía) ahorrarás más; si consumes casi todo de noche, menos.</li>
       <li>Cada hora, la energía solar cubre primero tu consumo, al precio de ese tramo. Si hay batería, lo que sobra la carga (perdiendo el rendimiento indicado) y se descarga en cuanto falta energía, con el límite de potencia; no se carga de la red. Se simula un día laborable y uno de fin de semana por mes, repitiendo el día hasta que la batería se estabiliza. Lo que sigue sobrando se compensa al precio de excedentes, como máximo hasta el coste de la energía de ese mes (compensación simplificada). El término de potencia no cambia.</li>
       <li>Factura = (potencia + energía) × impuesto eléctrico + contador, y sobre todo el IVA. No se incluye el bono social ni los mínimos del impuesto eléctrico. Los festivos nacionales se cuentan como laborables.</li>
@@ -214,7 +216,7 @@ th{color:var(--ink2);font-weight:600}td.n{text-align:right;font-variant-numeric:
 <script>
 'use strict';
 const DATA = __DATA__;
-const YEAR = 2026, WP = 0.44, KEY = 'solar-sim-v4', PREV_KEY = 'solar-sim-v3', OLD_KEY = 'solar-sim-v2';
+const YEAR = 2026, WP_STUDY = 440, KEY = 'solar-sim-v4', PREV_KEY = 'solar-sim-v3', OLD_KEY = 'solar-sim-v2';
 const MES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 const MES_L = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 // example consumption: a 30-day bill of 90/85/160 kWh, shaped by season (heating in winter, A/C in summer)
@@ -222,8 +224,8 @@ const SEASON = [1.25, 1.15, 1.0, 0.9, 0.85, 0.95, 1.15, 1.1, 0.9, 0.9, 1.05, 1.2
 const DEFAULTS = {house:'DER', n:null, p1kw:4.6, p1pr:0.0950, p2kw:4.6, p2pr:0.0400,
   e: SEASON.map((f, m) => { const d = new Date(2026, m + 1, 0).getDate(); return [90, 85, 160].map(v => Math.round(v * f * d / 30)); }),
   ppunta:0.21, pllano:0.15, pvalle:0.10, pcomp:0.06,
-  coste:null, ayudas:0, bat:0, batkw:3, bateff:90, batcoste:0, subida:2, degr:0.5, vida:25, mant:0, ie:5.11, iva:21, contador:0.81};
-const NUM = ['p1kw','p1pr','p2kw','p2pr','ppunta','pllano','pvalle','pcomp','coste','ayudas','bat','batkw','bateff','batcoste','subida','degr','vida','mant','ie','iva','contador'];
+  wp:440, coste:null, ayudas:0, bat:0, batkw:3, bateff:90, batcoste:0, subida:2, degr:0.5, vida:25, mant:0, ie:5.11, iva:21, contador:0.81};
+const NUM = ['wp','p1kw','p1pr','p2kw','p2pr','ppunta','pllano','pvalle','pcomp','coste','ayudas','bat','batkw','bateff','batcoste','subida','degr','vida','mant','ie','iva','contador'];
 const $ = id => document.getElementById(id);
 const nf = (d=0) => new Intl.NumberFormat('es-ES',{minimumFractionDigits:d, maximumFractionDigits:d, useGrouping:'always'});
 const eur = (v,d=0) => nf(d).format(v) + ' €';
@@ -294,8 +296,8 @@ function runDay(use, prod, cap, kw, eff) {
 }
 
 function simulate(s, noBattery) {
-  const panels = DATA[s.house].panels.slice(0, s.n);
-  const P = CAL.map((c, m) => Array.from({length:24}, (_, h) => panels.reduce((a, p) => a + p.kwh_m[m] * p.hourly[m][h], 0) / c.days));
+  const panels = DATA[s.house].panels.slice(0, s.n), k = s.wp / WP_STUDY;   // study yields are for 440 Wp panels
+  const P = CAL.map((c, m) => Array.from({length:24}, (_, h) => k * panels.reduce((a, p) => a + p.kwh_m[m] * p.hourly[m][h], 0) / c.days));
   // kWh per hour inside each tariff period, per month
   const rate = CAL.map((c, m) => ({punta: s.e[m][0] / (c.wd * 8), llano: s.e[m][1] / (c.wd * 8), valle: s.e[m][2] / (c.wd * 8 + c.we * 24)}));
   const price = {punta: s.ppunta, llano: s.pllano, valle: s.pvalle};
@@ -326,7 +328,7 @@ function simulate(s, noBattery) {
   });
   tot.selfAll = tot.self.punta + tot.self.llano + tot.self.valle;
   const saving = tot.before - tot.after;
-  const R = {P, rate, days, months, tot, saving, net:null, years:null, pay:null, kwp: panels.length * WP};
+  const R = {P, rate, days, months, tot, saving, net:null, years:null, pay:null, kwp: panels.length * s.wp / 1000};
   if (noBattery) return R;
   // battery on its own: extra saving vs. the same installation without battery
   if (cap > 0) {
@@ -500,7 +502,7 @@ function syncForm() {
 }
 function render() {
   const R = simulate(S), s = S;
-  const kwhYear = DATA[s.house].panels.slice(0, s.n).reduce((a, p) => a + p.kwh_m.reduce((x, y) => x + y, 0), 0);
+  const kwhYear = R.tot.prod;
   $('nlbl').textContent = `${s.n} placas · ${nf(2).format(R.kwp)} kWp`;
   $('nhint').textContent = `${DATA[s.house].name} (${DATA[s.house].sub}) · ${kwh(kwhYear)} al año. 16 = configuración mínima; ${maxN(s.house)} = recomendada en el estudio.`;
   $('costehint').textContent = R.net === null ? '' : `Inversión neta: ${eur(R.net)} (coste${s.bat > 0 && s.batcoste ? ' + batería' : ''} − ayudas).`;
